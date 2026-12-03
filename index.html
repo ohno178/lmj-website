@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>走进森林</title>
+<style>
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    overflow: hidden;
+    color: #eaf6e8;
+    font-family: "STKaiti", "KaiTi", "SimSun", "Noto Serif SC", serif;
+    background: linear-gradient(
+      to bottom,
+      #04130c 0%,
+      #0a2a1c 20%,
+      #16472f 42%,
+      #2f6a47 64%,
+      #5f9860 82%,
+      #9ecf8a 100%
+    );
+  }
+
+  /* 顶部洒落的光束 */
+  .rays {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background:
+      radial-gradient(ellipse 62% 55% at 50% -6%, rgba(235, 255, 220, 0.24), transparent 62%),
+      radial-gradient(ellipse 38% 30% at 78% 10%, rgba(222, 255, 210, 0.14), transparent 60%),
+      radial-gradient(ellipse 30% 26% at 22% 14%, rgba(225, 255, 215, 0.10), transparent 58%);
+    animation: rays 9s ease-in-out infinite;
+  }
+
+  @keyframes rays {
+    0%, 100% { opacity: 0.72; }
+    50%      { opacity: 1; }
+  }
+
+  /* 暗角，营造沉浸感 */
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background: radial-gradient(ellipse 92% 82% at 50% 46%, transparent 54%, rgba(2, 12, 8, 0.5) 100%);
+  }
+
+  /* 树木剪影层 */
+  .forest {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 46vh;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .tree-layer {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: 50% 100%;
+    will-change: transform;
+  }
+
+  .tree-layer svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @keyframes sway {
+    from { transform: rotate(-1.3deg); }
+    to   { transform: rotate(1.3deg); }
+  }
+
+  canvas {
+    position: fixed;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  #leaves-back {
+    z-index: 1;
+  }
+
+  #leaves-front {
+    z-index: 3;
+  }
+
+  /* 跟随鼠标的微光 */
+  .glow {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 4;
+    width: 230px;
+    height: 230px;
+    margin-left: -115px;
+    margin-top: -115px;
+    border-radius: 50%;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: radial-gradient(circle,
+      rgba(190, 255, 205, 0.22),
+      rgba(160, 230, 180, 0.09) 45%,
+      transparent 70%);
+    will-change: transform;
+  }
+
+  .content {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 24px;
+    pointer-events: none;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(3rem, 9vw, 7rem);
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    color: #f0f9e9;
+    animation: breathe 5.5s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% {
+      transform: scale(1);
+      text-shadow:
+        0 0 12px rgba(200, 255, 210, 0.25),
+        0 0 34px rgba(150, 230, 170, 0.16);
+    }
+    50% {
+      transform: scale(1.035);
+      text-shadow:
+        0 0 18px rgba(212, 255, 220, 0.6),
+        0 0 58px rgba(175, 240, 190, 0.42),
+        0 0 92px rgba(140, 220, 165, 0.26);
+    }
+  }
+
+  .subtitle {
+    margin: 22px 0 0;
+    font-size: clamp(0.9rem, 2.2vw, 1.35rem);
+    letter-spacing: 0.45em;
+    text-indent: 0.45em;
+    color: rgba(232, 246, 226, 0.9);
+    animation: subtitle-in 3s ease both;
+  }
+
+  @keyframes subtitle-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .divider {
+    width: 130px;
+    height: 1px;
+    margin-top: 30px;
+    background: linear-gradient(90deg, transparent, rgba(214, 242, 214, 0.7), transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    h1 { animation: none; }
+    .rays { animation: none; }
+    .tree-layer { animation: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="rays"></div>
+  <div class="forest" id="forest"></div>
+  <canvas id="leaves-back"></canvas>
+  <canvas id="leaves-front"></canvas>
+  <div class="glow" id="glow"></div>
+
+  <main class="content">
+    <h1>走进森林</h1>
+    <p class="subtitle">感受自然的呼吸，寻找内心的宁静</p>
+    <div class="divider"></div>
+  </main>
+
+  <div class="vignette"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ---------- 树木剪影（SVG 生成） ---------- */
+  var LAYERS = [
+    { color: "#4d8a5f", count: 17, hMin: 90,  hMax: 190, wMin: 70,  wMax: 140, dur: 11, delay: 0,   opacity: 0.5 },
+    { color: "#356a46", count: 13, hMin: 150, hMax: 265, wMin: 95,  wMax: 175, dur: 8,  delay: 1.2, opacity: 0.75 },
+    { color: "#1d422a", count: 9,  hMin: 215, hMax: 345, wMin: 115, wMax: 205, dur: 6,  delay: 0.4, opacity: 0.95 }
+  ];
+
+  var VB_W = 1440;
+  var VB_H = 360;
+
+  function rand(min, max) {
+    return min + Math.random() * (max - min);
+  }
+
+  function buildLayerSVG(layer) {
+    var shapes = "";
+    for (var j = 0; j < layer.count; j++) {
+      var x = ((j + 0.5) / layer.count) * VB_W + rand(-45, 45);
+      x = Math.max(45, Math.min(VB_W - 45, x));
+
+      var h = rand(layer.hMin, layer.hMax);
+      var w = rand(layer.wMin, layer.wMax);
+      var trunkH = h * 0.12;
+
+      // 树干
+      shapes += '<rect x="' + (x - w * 0.07) + '" y="' + (VB_H - trunkH) +
+                '" width="' + (w * 0.14) + '" height="' + trunkH +
+                '" fill="' + layer.color + '"/>';
+
+      // 层层叠叠的树冠
+      var tiers = 4;
+      var step = h / tiers;
+      for (var i = 0; i < tiers; i++) {
+        var frac = (i + 1) / tiers;
+        var half = (w / 2) * (0.35 + 0.65 * frac);
+        var topY = VB_H - h + i * step * 0.45;
+        var botY = VB_H - (tiers - 1 - i) * step * 0.55;
+        shapes += '<polygon points="' + x + ',' + topY + ' ' +
+                  (x + half) + ',' + botY + ' ' +
+                  (x - half) + ',' + botY + '" fill="' + layer.color + '"/>';
+      }
+    }
+
+    return '<svg viewBox="0 0 ' + VB_W + ' ' + VB_H +
+           '" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' + shapes + "</svg>";
+  }
+
+  function buildForest() {
+    var forest = document.getElementById("forest");
+    LAYERS.forEach(function (layer) {
+      var el = document.createElement("div");
+      el.className = "tree-layer";
+      el.style.opacity = layer.opacity;
+      el.style.animation = "sway " + layer.dur + "s ease-in-out " + layer.delay + "s infinite alternate";
+      el.innerHTML = buildLayerSVG(layer);
+      forest.appendChild(el);
+    });
+  }
+
+  /* ---------- 落叶（Canvas） ---------- */
+  var FRONT_COLORS = ["#8fd07a", "#b9e28a", "#e0d66a", "#c9dd7a", "#a4d97c", "#e9c96a"];
+  var BACK_COLORS  = ["#3f7a55", "#4c8a60", "#5b9568", "#6fa46c"];
+
+  var backCanvas = document.getElementById("leaves-back");
+  var frontCanvas = document.getElementById("leaves-front");
+  var bctx = backCanvas.getContext("2d");
+  var fctx = frontCanvas.getContext("2d");
+
+  var W = 0;
+  var H = 0;
+  var leavesBack = [];
+  var leavesFront = [];
+
+  var mouse = { x: -9999, y: -9999 };
+  var wind = { x: 0, y: 0 };
+  var glow = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  var glowEl = document.getElementById("glow");
+
+  var prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function makeLeaf(back, spread) {
+    var size = back ? rand(5, 13) : rand(7, 20);
+    return {
+      x: rand(0, W),
+      y: spread ? rand(-H * 0.2, H) : -size * 2,
+      size: size,
+      speed: back ? rand(0.35, 0.9) : rand(0.6, 1.7),
+      baseDrift: rand(-0.2, 0.2),
+      swayAmp: back ? rand(0.3, 0.9) : rand(0.4, 1.4),
+      swayFreq: rand(0.4, 1.2),
+      phase: rand(0, Math.PI * 2),
+      rotation: rand(0, Math.PI * 2),
+      rotSpeed: rand(-0.025, 0.025),
+      color: back
+        ? BACK_COLORS[Math.floor(Math.random() * BACK_COLORS.length)]
+        : FRONT_COLORS[Math.floor(Math.random() * FRONT_COLORS.length)],
+      alpha: back ? rand(0.4, 0.65) : rand(0.72, 0.95),
+      back: back
+    };
+  }
+
+  function fillLeaves() {
+    leavesBack.length = 0;
+    leavesFront.length = 0;
+
+    var frontCount = Math.min(240, Math.round((W * H) / 14000));
+    var backCount = Math.min(180, Math.round((W * H) / 26000));
+    if (prefersReduced) {
+      frontCount = Math.round(frontCount * 0.6);
+      backCount = Math.round(backCount * 0.6);
+    }
+
+    for (var i = 0; i < backCount; i++) leavesBack.push(makeLeaf(true, true));
+    for (var k = 0; k < frontCount; k++) leavesFront.push(makeLeaf(false, true));
+  }
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    [backCanvas, frontCanvas].forEach(function (canvas) {
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+    });
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    fillLeaves();
+  }
+
+  function drawLeaf(ctx, leaf) {
+    var s = leaf.size;
+    ctx.save();
+    ctx.translate(leaf.x, leaf.y);
+    ctx.rotate(leaf.rotation);
+    ctx.globalAlpha = leaf.alpha;
+
+    ctx.beginPath();
+    ctx.moveTo(0, -s);
+    ctx.bezierCurveTo(s * 0.55, -s * 0.45, s * 0.55, s * 0.45, 0, s);
+    ctx.bezierCurveTo(-s * 0.55, s * 0.45, -s * 0.55, -s * 0.45, 0, -s);
+    ctx.closePath();
+    ctx.fillStyle = leaf.color;
+    ctx.fill();
+
+    // 叶脉
+    ctx.strokeStyle = "rgba(25, 60, 35, 0.22)";
+    ctx.lineWidth = Math.max(0.6, s * 0.06);
+    ctx.beginPath();
+    ctx.moveTo(0, -s * 0.8);
+    ctx.lineTo(0, s * 0.8);
+    ctx.moveTo(0, -s * 0.45);
+    ctx.lineTo(s * 0.22, -s * 0.08);
+    ctx.moveTo(0, -s * 0.45);
+    ctx.lineTo(-s * 0.22, -s * 0.08);
+    ctx.moveTo(0, -s * 0.05);
+    ctx.lineTo(s * 0.25, s * 0.3);
+    ctx.moveTo(0, -s * 0.05);
+    ctx.lineTo(-s * 0.25, s * 0.3);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function updateLeaf(leaf, dt, time) {
+    var sway = Math.sin(time * leaf.swayFreq + leaf.phase) * leaf.swayAmp;
+    leaf.x += (sway * 0.6 + leaf.baseDrift) * dt;
+    leaf.y += leaf.speed * dt;
+    leaf.rotation += leaf.rotSpeed * dt;
+
+    // 鼠标微风影响
+    var dx = leaf.x - mouse.x;
+    var dy = leaf.y - mouse.y;
+    var dist2 = dx * dx + dy * dy;
+    var R = 200;
+    if (dist2 < R * R) {
+      var dist = Math.sqrt(dist2);
+      var inf = 1 - dist / R;
+      var inf2 = inf * inf;
+      var power = leaf.back ? 0.35 : 0.9;
+      leaf.x += wind.x * inf2 * power * dt;
+      leaf.y += wind.y * inf2 * 0.35 * dt;
+      leaf.rotation += wind.x * inf2 * 0.018 * dt;
+    }
+
+    if (leaf.y > H + leaf.size * 2) {
+      Object.assign(leaf, makeLeaf(leaf.back, false));
+      leaf.y = -leaf.size * 2;
+    }
+    if (leaf.x < -leaf.size * 3) leaf.x = W + leaf.size * 2;
+    if (leaf.x > W + leaf.size * 3) leaf.x = -leaf.size * 2;
+  }
+
+  function render(time) {
+    var dt = Math.min((time - lastTime) / 16.67, 2.5);
+    lastTime = time;
+
+    // 微风逐渐消散
+    wind.x *= 0.96;
+    wind.y *= 0.96;
+
+    bctx.clearRect(0, 0, W, H);
+    fctx.clearRect(0, 0, W, H);
+
+    var i;
+    for (i = 0; i < leavesBack.length; i++) {
+      updateLeaf(leavesBack[i], dt, time / 1000);
+      drawLeaf(bctx, leavesBack[i]);
+    }
+    for (i = 0; i < leavesFront.length; i++) {
+      updateLeaf(leavesFront[i], dt, time / 1000);
+      drawLeaf(fctx, leavesFront[i]);
+    }
+
+    // 微光平滑跟随
+    glow.x += (mouse.x - glow.x) * 0.12;
+    glow.y += (mouse.y - glow.y) * 0.12;
+    glowEl.style.transform = "translate3d(" + glow.x + "px," + glow.y + "px,0)";
+
+    requestAnimationFrame(render);
+  }
+
+  var lastTime = performance.now();
+
+  window.addEventListener("pointermove", function (e) {
+    var dx = e.clientX - mouse.x;
+    var dy = e.clientY - mouse.y;
+    if (mouse.x < -9000) { dx = 0; dy = 0; }
+
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+
+    wind.x = Math.max(-1.6, Math.min(1.6, wind.x + dx * 0.07));
+    wind.y = Math.max(-0.8, Math.min(0.8, wind.y + dy * 0.05));
+  });
+
+  window.addEventListener("resize", resize);
+
+  buildForest();
+  resize();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
